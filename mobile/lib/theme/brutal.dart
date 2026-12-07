@@ -1,3 +1,4 @@
+import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 
 import '../engine/tricks.dart';
@@ -145,8 +146,17 @@ ThemeData buildTheme(Brightness b) {
     brightness: b,
     colorScheme: scheme,
     scaffoldBackgroundColor: c.bg,
+    canvasColor: c.bg,
     fontFamily: 'SpaceGrotesk',
     extensions: [c],
+    // Screens slide in along a shared horizontal axis on Android. iOS keeps its
+    // native transition so the edge swipe-back gesture still works.
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: SharedAxisPageTransitionsBuilder(transitionType: SharedAxisTransitionType.horizontal),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      },
+    ),
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
     textTheme: TextTheme(

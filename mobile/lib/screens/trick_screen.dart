@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
@@ -8,7 +9,41 @@ import '../engine/util.dart';
 import '../state/progress_store.dart';
 import '../theme/brutal.dart';
 import '../widgets/brutal.dart';
+import '../widgets/confetti.dart';
 import '../widgets/practice.dart';
+
+/// Wraps a trick card so tapping it grows the card into the trick screen
+/// (Material container transform). [builder] gets the callback to open it.
+class TrickOpener extends StatelessWidget {
+  const TrickOpener({super.key, required this.trick, required this.builder});
+  final Trick trick;
+  final Widget Function(BuildContext context, VoidCallback open) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.bc;
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return OpenContainer(
+      tappable: false,
+      transitionType: ContainerTransitionType.fadeThrough,
+      transitionDuration: still ? const Duration(milliseconds: 1) : const Duration(milliseconds: 420),
+      closedElevation: 0,
+      openElevation: 0,
+      closedColor: Colors.transparent,
+      middleColor: c.bg,
+      openColor: c.bg,
+      closedShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(B.radius)),
+      openShape: const RoundedRectangleBorder(),
+      // Let the card's hard shadow show outside its outline.
+      clipBehavior: Clip.none,
+      openBuilder: (_, _) => TrickScreen(trick: trick),
+      closedBuilder: (context, open) => builder(context, () {
+        Progress.read(context).setLastTrick(trick.id);
+        open();
+      }),
+    );
+  }
+}
 
 void openTrick(BuildContext context, Trick t) {
   Progress.read(context).setLastTrick(t.id);
@@ -118,7 +153,9 @@ class _TrickScreenState extends State<TrickScreen> {
     final ok = sameAnswer(double.parse(_input), p.ans);
     final secs = _watch.elapsedMilliseconds / 1000;
     _watch.stop();
+    final wasMastered = store.stat(_ptrick.id).level == 3;
     store.recordTrick(_ptrick.id, correct: ok, hinted: _hinted, secs: secs);
+    final justMastered = !wasMastered && store.stat(_ptrick.id).level == 3;
     setState(() {
       _shake++;
       _locked = true;
@@ -126,11 +163,14 @@ class _TrickScreenState extends State<TrickScreen> {
         _sessionRight++;
         store.good();
         _state = AnswerState.right;
-        _fb = 'Correct in ${secs.toStringAsFixed(1)} s${_hinted ? ', with the working shown' : ''}';
+        _fb = justMastered
+            ? 'Mastered! Five in a row.'
+            : 'Correct in ${secs.toStringAsFixed(1)} s${_hinted ? ', with the working shown' : ''}';
+        if (justMastered) celebrate(context);
         _setSteps('You solved ${p.q} = ${fmt(p.ans)}${_mix ? ' (${_ptrick.name})' : ''}', p.steps, prob: p);
         final my = ++_tok;
         _timer?.cancel();
-        _timer = Timer(const Duration(milliseconds: 750), () {
+        _timer = Timer(Duration(milliseconds: justMastered ? 1600 : 750), () {
           if (mounted && my == _tok) _newProblem();
         });
       } else {

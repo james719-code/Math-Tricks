@@ -140,42 +140,45 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     itemBuilder: (context, i) {
                       final t = items[i];
                       final st = s.stat(t.id);
-                      return Pressable(
-                        onTap: () => openTrick(context, t),
-                        padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
-                        shadow: const Offset(3, 3),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 44,
-                              height: 44,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: Palette.forCat(t.cat),
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: c.border, width: 2),
+                      return TrickOpener(
+                        trick: t,
+                        builder: (context, open) => Pressable(
+                          onTap: open,
+                          padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+                          shadow: const Offset(3, 3),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 44,
+                                height: 44,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: Palette.forCat(t.cat),
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: c.border, width: 2),
+                                ),
+                                child: Text(catGlyph[t.cat]!, style: Txt.mono(18, w: 800).copyWith(color: Palette.ink)),
                               ),
-                              child: Text(catGlyph[t.cat]!, style: Txt.mono(18, w: 800).copyWith(color: Palette.ink)),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(t.name, style: Txt.h3.copyWith(color: c.text)),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    t.rule,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Txt.small.copyWith(color: c.muted),
-                                  ),
-                                ],
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(t.name, style: Txt.h3.copyWith(color: c.text)),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      t.rule,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Txt.small.copyWith(color: c.muted),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            MasteryDots(st.level),
-                          ],
+                              const SizedBox(width: 8),
+                              MasteryDots(st.level),
+                            ],
+                          ),
                         ),
                       );
                     },

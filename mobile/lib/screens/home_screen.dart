@@ -66,14 +66,14 @@ class HomeScreen extends StatelessWidget {
                     Expanded(
                       child: StatTile(
                         value: '${s.currentStreak}',
-                        label: s.currentStreak == 1 ? 'day streak' : 'day streak',
+                        label: 'day streak',
                         color: Palette.pink,
                         icon: Icons.local_fire_department_rounded,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: StatTile(value: '${s.todayCorrect}', label: 'right today', icon: Icons.check_rounded),
+                      child: StatTile(value: '${s.todayCorrect}', label: 'today', icon: Icons.check_rounded),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -130,51 +130,54 @@ class _TrickCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Progress.of(context).stat(trick.id);
     final color = Palette.forCat(trick.cat);
-    return Pressable(
-      onTap: () => openTrick(context, trick),
-      color: big ? color : null,
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    CategoryBadge(trick.cat, short: true),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        tag,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Txt.label.copyWith(color: big ? Palette.ink : context.bc.muted),
+    return TrickOpener(
+      trick: trick,
+      builder: (context, open) => Pressable(
+        onTap: open,
+        color: big ? color : null,
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      CategoryBadge(trick.cat, short: true),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          tag,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Txt.label.copyWith(color: big ? Palette.ink : context.bc.muted),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(trick.name, style: Txt.h2.copyWith(color: big ? Palette.ink : context.bc.text)),
-                const SizedBox(height: 4),
-                Text(
-                  trick.rule,
-                  style: Txt.small.copyWith(color: big ? Palette.ink : context.bc.muted),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(trick.name, style: Txt.h2.copyWith(color: big ? Palette.ink : context.bc.text)),
+                  const SizedBox(height: 4),
+                  Text(
+                    trick.rule,
+                    style: Txt.small.copyWith(color: big ? Palette.ink : context.bc.muted),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              children: [
+                MasteryDots(s.level, color: big ? Palette.ink : Palette.green, onFill: big),
+                const SizedBox(height: 14),
+                Icon(Icons.arrow_forward_rounded, color: big ? Palette.ink : context.bc.text),
               ],
             ),
-          ),
-          const SizedBox(width: 12),
-          Column(
-            children: [
-              MasteryDots(s.level, color: big ? Palette.ink : Palette.green, onFill: big),
-              const SizedBox(height: 14),
-              Icon(Icons.arrow_forward_rounded, color: big ? Palette.ink : context.bc.text),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

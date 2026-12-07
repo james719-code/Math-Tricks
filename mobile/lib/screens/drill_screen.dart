@@ -9,6 +9,7 @@ import '../engine/util.dart';
 import '../state/progress_store.dart';
 import '../theme/brutal.dart';
 import '../widgets/brutal.dart';
+import '../widgets/confetti.dart';
 import '../widgets/practice.dart';
 
 enum _Phase { setup, run, end }
@@ -27,7 +28,7 @@ class DrillScreen extends StatefulWidget {
   State<DrillScreen> createState() => _DrillScreenState();
 }
 
-class _DrillScreenState extends State<DrillScreen> {
+class _DrillScreenState extends State<DrillScreen> with SingleTickerProviderStateMixin {
   _Phase _phase = _Phase.setup;
   int _score = 0, _shake = 0, _countdown = 0;
   final List<_Miss> _misses = [];
@@ -35,10 +36,21 @@ class _DrillScreenState extends State<DrillScreen> {
   String _input = '';
   AnswerState _state = AnswerState.idle;
   String _fb = '';
-  DateTime _end = DateTime.now();
-  double _left = 1; // fraction of time left
-  int _secsLeft = 0;
-  Timer? _tick;
+  Timer? _tick; // 3-2-1 countdown
+
+  /// Runs from 0 to 1 over the drill. Driving the timer bar from this (instead
+  /// of a periodic setState) keeps it smooth and repaints only the bar.
+  late final AnimationController _clock;
+
+  @override
+  void initState() {
+    super.initState();
+    _clock = AnimationController(vsync: this)
+      ..addStatusListener((st) {
+        if (st == AnimationStatus.completed && _phase == _Phase.run) _finish();
+      });
+  }
+
   bool _newBest = false;
   int? _prevBest;
 
@@ -48,6 +60,7 @@ class _DrillScreenState extends State<DrillScreen> {
   @override
   void dispose() {
     _tick?.cancel();
+    _clock.dispose();
     super.dispose();
   }
 
@@ -61,9 +74,10 @@ class _DrillScreenState extends State<DrillScreen> {
       _countdown = 3;
       _fb = '';
       _earlySecs = null;
-      _secsLeft = s.drillTime;
-      _left = 1;
     });
+    _clock
+      ..stop()
+      ..value = 0;
     _tick?.cancel();
     _tick = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted) return t.cancel();
@@ -79,20 +93,10 @@ class _DrillScreenState extends State<DrillScreen> {
 
   void _go() {
     final s = Progress.read(context);
-    _end = DateTime.now().add(Duration(seconds: s.drillTime));
     _next();
-    _tick = Timer.periodic(const Duration(milliseconds: 100), (_) {
-      if (!mounted) return;
-      final ms = _end.difference(DateTime.now()).inMilliseconds;
-      if (ms <= 0) {
-        _finish();
-      } else {
-        setState(() {
-          _left = ms / (s.drillTime * 1000);
-          _secsLeft = (ms / 1000).ceil();
-        });
-      }
-    });
+    _clock
+      ..duration = Duration(seconds: s.drillTime)
+      ..forward(from: 0);
   }
 
   void _next() {
@@ -106,10 +110,11 @@ class _DrillScreenState extends State<DrillScreen> {
 
   void _finish({bool early = false}) {
     _tick?.cancel();
+    _clock.stop();
     final s = Progress.read(context);
     if (early) {
       // A cut-short run isn't comparable with full runs, so it never sets a best.
-      final played = _countdown > 0 ? 0 : s.drillTime - _end.difference(DateTime.now()).inSeconds;
+      final played = _countdown > 0 ? 0 : (_clock.value * s.drillTime).floor();
       setState(() {
         _phase = _Phase.end;
         _newBest = false;
@@ -123,6 +128,7 @@ class _DrillScreenState extends State<DrillScreen> {
       _phase = _Phase.end;
       _newBest = best && _score > 0;
     });
+    if (_newBest) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? celebrate(context) : null);
   }
 
   void _onKey(String k) {
@@ -228,7 +234,7 @@ class _DrillScreenState extends State<DrillScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('YOUR BEST', style: Txt.label.copyWith(color: Palette.ink)),
-                          Text(
+                          CountUpText(
                             best?.toString() ?? '–',
                             style: Txt.mono(56, w: 800).copyWith(color: Palette.ink, height: 1.1),
                           ),
@@ -389,7 +395,9 @@ class _DrillScreenState extends State<DrillScreen> {
   Widget _run(BuildContext context) {
     final c = context.bc;
     final s = Progress.of(context);
-    final low = _secsLeft <= 5 && _countdown == 0;
+    // Seconds left and the warning colour, read from the clock on each frame.
+    int secsLeft() => ((1 - _clock.value) * s.drillTime).ceil();
+    bool low() => _countdown == 0 && secsLeft() <= 5;
     return KeypadShortcuts(
       key: const ValueKey('run'),
       onKey: _onKey,
@@ -399,13 +407,25 @@ class _DrillScreenState extends State<DrillScreen> {
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
             child: Column(
               children: [
-                BrutalBar(value: _countdown > 0 ? 1 : _left, color: low ? Palette.pink : Palette.yellow, height: 18),
+                RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _clock,
+                    builder: (_, _) => BrutalBar(
+                      value: _countdown > 0 ? 1 : 1 - _clock.value,
+                      color: low() ? Palette.pink : Palette.yellow,
+                      height: 18,
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    Text(
-                      _countdown > 0 ? 'Get ready' : '$_secsLeft s left',
-                      style: Txt.mono(16, w: 700).copyWith(color: low ? Palette.pink : c.text),
+                    AnimatedBuilder(
+                      animation: _clock,
+                      builder: (_, _) => Text(
+                        _countdown > 0 ? 'Get ready' : '${secsLeft()} s left',
+                        style: Txt.mono(16, w: 700).copyWith(color: low() ? Palette.pink : c.text),
+                      ),
                     ),
                     const Spacer(),
                     Text('$_score correct', style: Txt.mono(16, w: 700).copyWith(color: c.text)),
@@ -504,8 +524,9 @@ class _DrillScreenState extends State<DrillScreen> {
                           child: Text('NEW BEST', style: Txt.label.copyWith(color: Palette.ink)),
                         ),
                       ).animate().scaleXY(begin: 0, end: 1, delay: 300.ms, curve: Curves.easeOutBack),
-                    Text(
+                    CountUpText(
                       '$_score',
+                      duration: const Duration(milliseconds: 900),
                       style: Txt.mono(84, w: 800).copyWith(color: ink),
                     ).animate().scaleXY(begin: 0.4, end: 1, duration: 500.ms, curve: Curves.elasticOut),
                     Text('correct in $secs s', style: Txt.h3.copyWith(color: ink)),

@@ -1,6 +1,8 @@
+import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/brutal.dart';
+import '../widgets/brutal.dart';
 import 'drill_screen.dart';
 import 'home_screen.dart';
 import 'library_screen.dart';
@@ -41,7 +43,12 @@ class ShellState extends State<Shell> {
       (Icons.insights_rounded, 'Progress'),
     ];
     return Scaffold(
-      body: IndexedStack(index: index, children: pages),
+      // IndexedStack keeps every tab alive (a running drill, a search), and
+      // each tab fades through as it comes to the front.
+      body: IndexedStack(
+        index: index,
+        children: [for (var i = 0; i < pages.length; i++) _TabFade(active: i == index, child: pages[i])],
+      ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: c.surface,
@@ -100,4 +107,55 @@ class ShellState extends State<Shell> {
       ),
     );
   }
+}
+
+/// Material "fade through" for a tab that stays mounted while hidden.
+class _TabFade extends StatefulWidget {
+  const _TabFade({required this.active, required this.child});
+  final bool active;
+  final Widget child;
+
+  @override
+  State<_TabFade> createState() => _TabFadeState();
+}
+
+class _TabFadeState extends State<_TabFade> with SingleTickerProviderStateMixin {
+  late final AnimationController _c;
+  int _visit = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 300), value: widget.active ? 1 : 0);
+  }
+
+  @override
+  void didUpdateWidget(_TabFade old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !old.active) {
+      _visit++;
+      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+        _c.value = 1;
+      } else {
+        _c.forward(from: 0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => TabVisit(
+    visit: _visit,
+    child: FadeThroughTransition(
+      animation: _c,
+      secondaryAnimation: kAlwaysDismissedAnimation,
+      fillColor: Colors.transparent,
+      child: widget.child,
+    ),
+  );
 }

@@ -171,12 +171,15 @@ class AnswerBox extends StatelessWidget {
         children: [
           Text(text.isEmpty ? ' ' : text, style: Txt.mono(34, w: 800).copyWith(color: fg)),
           if (state == AnswerState.idle)
-            Container(
-              width: 3,
-              height: 34,
-              margin: const EdgeInsets.only(left: 3),
-              color: c.text,
-            ).animate(onPlay: (a) => a.repeat(reverse: true)).fadeOut(duration: 500.ms, curve: Curves.easeInOut),
+            // The caret blinks forever; its own layer keeps that from repainting the screen.
+            RepaintBoundary(
+              child: Container(
+                width: 3,
+                height: 34,
+                margin: const EdgeInsets.only(left: 3),
+                color: c.text,
+              ).animate(onPlay: (a) => a.repeat(reverse: true)).fadeOut(duration: 500.ms, curve: Curves.easeInOut),
+            ),
         ],
       ),
     );
