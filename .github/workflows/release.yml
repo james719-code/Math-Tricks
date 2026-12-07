@@ -291,5 +291,7 @@ jobs:
   website:
     name: Deploy website
     needs: github-release
+    # Without this, a skipped iOS job further up the chain would skip the deploy too.
+    if: always() && needs.github-release.result == 'success'
     uses: ./.github/workflows/deploy-web.yml
     secrets: inherit
