@@ -11,6 +11,7 @@ import '../theme/brutal.dart';
 import '../widgets/brutal.dart';
 import '../widgets/confetti.dart';
 import '../widgets/practice.dart';
+import 'shell.dart';
 
 enum _Phase { setup, run, end }
 
@@ -61,10 +62,20 @@ class _DrillScreenState extends State<DrillScreen> with SingleTickerProviderStat
   void dispose() {
     _tick?.cancel();
     _clock.dispose();
+    _shell?.swipeLocked.value = false;
     super.dispose();
   }
 
+  ShellState? _shell;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _shell = Shell.of(context);
+  }
+
   void _start() {
+    _shell?.swipeLocked.value = true;
     final s = Progress.read(context);
     _prevBest = s.currentDrillBest;
     setState(() {
@@ -109,6 +120,7 @@ class _DrillScreenState extends State<DrillScreen> with SingleTickerProviderStat
   }
 
   void _finish({bool early = false}) {
+    _shell?.swipeLocked.value = false;
     _tick?.cancel();
     _clock.stop();
     final s = Progress.read(context);

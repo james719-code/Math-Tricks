@@ -1,4 +1,3 @@
-import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/brutal.dart';
@@ -21,11 +20,30 @@ class Shell extends StatefulWidget {
 class ShellState extends State<Shell> {
   int index = 0;
   String? libraryCat;
+  final _pager = PageController();
 
-  void go(int i, {String? cat}) => setState(() {
-    index = i;
-    if (cat != null) libraryCat = cat;
-  });
+  /// How many times each tab has been brought to the front (replays count-ups).
+  final _visits = [0, 0, 0, 0];
+
+  /// Set while a drill is running, so a stray sideways swipe can't leave it.
+  final swipeLocked = ValueNotifier(false);
+
+  void go(int i, {String? cat}) {
+    if (cat != null) setState(() => libraryCat = cat);
+    if (i == index) return;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _pager.jumpToPage(i);
+    } else {
+      _pager.animateToPage(i, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pager.dispose();
+    swipeLocked.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,11 +61,24 @@ class ShellState extends State<Shell> {
       (Icons.insights_rounded, 'Progress'),
     ];
     return Scaffold(
-      // IndexedStack keeps every tab alive (a running drill, a search), and
-      // each tab fades through as it comes to the front.
-      body: IndexedStack(
-        index: index,
-        children: [for (var i = 0; i < pages.length; i++) _TabFade(active: i == index, child: pages[i])],
+      // Swipe sideways between tabs, or tap them below. Every tab stays alive
+      // (a running drill, a search) while it is off screen.
+      body: ValueListenableBuilder(
+        valueListenable: swipeLocked,
+        builder: (context, locked, _) => PageView(
+          controller: _pager,
+          physics: locked ? const NeverScrollableScrollPhysics() : null,
+          onPageChanged: (i) => setState(() {
+            index = i;
+            _visits[i]++;
+          }),
+          children: [
+            for (var i = 0; i < pages.length; i++)
+              _KeepAlive(
+                child: TabVisit(visit: _visits[i], child: pages[i]),
+              ),
+          ],
+        ),
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
@@ -109,53 +140,22 @@ class ShellState extends State<Shell> {
   }
 }
 
-/// Material "fade through" for a tab that stays mounted while hidden.
-class _TabFade extends StatefulWidget {
-  const _TabFade({required this.active, required this.child});
-  final bool active;
+/// Keeps a tab's state while it is scrolled off screen in the PageView.
+class _KeepAlive extends StatefulWidget {
+  const _KeepAlive({required this.child});
   final Widget child;
 
   @override
-  State<_TabFade> createState() => _TabFadeState();
+  State<_KeepAlive> createState() => _KeepAliveState();
 }
 
-class _TabFadeState extends State<_TabFade> with SingleTickerProviderStateMixin {
-  late final AnimationController _c;
-  int _visit = 0;
+class _KeepAliveState extends State<_KeepAlive> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
 
   @override
-  void initState() {
-    super.initState();
-    _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 300), value: widget.active ? 1 : 0);
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
-
-  @override
-  void didUpdateWidget(_TabFade old) {
-    super.didUpdateWidget(old);
-    if (widget.active && !old.active) {
-      _visit++;
-      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
-        _c.value = 1;
-      } else {
-        _c.forward(from: 0);
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => TabVisit(
-    visit: _visit,
-    child: FadeThroughTransition(
-      animation: _c,
-      secondaryAnimation: kAlwaysDismissedAnimation,
-      fillColor: Colors.transparent,
-      child: widget.child,
-    ),
-  );
 }
