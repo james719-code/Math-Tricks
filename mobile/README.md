@@ -36,13 +36,12 @@ dart run flutter_native_splash:create
 
 ## Android release
 1. Create an upload keystore once, then copy `android/key.properties.example` to `android/key.properties` and fill it in. Never commit it.
-2. For the website: `flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols`.
+2. Releases normally come from CI: push a `v1.2.3` tag and `release.yml` builds the signed APKs and attaches
+   them to a GitHub Release, which is where the website's download buttons point (see [DEPLOYMENT.md](../DEPLOYMENT.md)).
+3. To build the same files locally: `flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols`.
    This makes one APK per CPU type (arm64 about 17 MB, armv7 about 14 MB, x86_64 about 18 MB) instead of one
-   50 MB universal APK. Copy them to `web/public/downloads/` as `math-tricks.apk` (arm64),
-   `math-tricks-armv7.apk` and `math-tricks-x86_64.apk`. Keep `build/symbols`: it turns obfuscated crash
-   traces back into readable ones (`flutter symbolize`).
-   For Google Play: `flutter build appbundle --obfuscate --split-debug-info=build/symbols` (Play splits per device itself).
-3. Copy `build/app/outputs/flutter-apk/app-release.apk` to `../web/public/downloads/math-tricks.apk`, then update `apkSizeMb` and `version` in `../web/src/config/release.ts`.
+   50 MB universal APK. Keep `build/symbols`: it turns obfuscated crash traces back into readable ones
+   (`flutter symbolize`). For Google Play: `flutter build appbundle --obfuscate --split-debug-info=build/symbols`.
 
 Without `key.properties`, release builds are signed with the debug key. They install fine from the website, but Google Play will not accept them.
 
@@ -59,4 +58,4 @@ iOS builds need a Mac with Xcode.
 3. `flutter build ipa`, then upload with Xcode Organizer or Transporter to TestFlight or the App Store.
 4. Once it is live, set `appStoreUrl` in `../web/src/config/release.ts`, and the site switches its iOS button to the App Store.
 
-CI (`.github/workflows/build.yml`) runs the tests and builds the Android APK, an unsigned iOS build (`--no-codesign`) on macOS, and the website with the fresh APK inside it.
+CI (`.github/workflows/ci.yml`) runs the tests and checks that Android, iOS (`--no-codesign`) and the website build. Signed releases and store uploads run from `.github/workflows/release.yml` when you push a `v1.2.3` tag. See [DEPLOYMENT.md](../DEPLOYMENT.md) for the secrets each platform needs.

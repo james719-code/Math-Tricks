@@ -5,7 +5,8 @@ import '../state/progress_store.dart';
 import '../theme/brutal.dart';
 import '../widgets/brutal.dart';
 
-const appVersion = '1.0.0';
+// Release builds pass --dart-define=APP_VERSION=x.y.z (see .github/workflows/release.yml).
+const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});

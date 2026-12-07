@@ -1,0 +1,128 @@
+# Checks every pull request and push to main. Needs no secrets.
+# Releases (signed builds, store uploads) live in release.yml; the website deploy in deploy-web.yml.
+#
+# Each job only runs when its own files change, so a website edit doesn't build the app and an app edit
+# doesn't build the website. Android-only edits skip the (expensive) macOS job and iOS-only edits skip
+# the Android one. Docs-only edits run nothing. Skipped jobs count as passed for required checks.
+# "Run workflow" from the Actions tab always runs everything.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read # paths-filter lists a pull request's files through the API
+
+env:
+  FLUTTER_VERSION: '3.38.5'
+
+jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      android: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.android == 'true' }}
+      ios: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.ios == 'true' }}
+      web: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.web == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          # Dart code, assets and packages are shared, so they count for both platforms.
+          filters: |
+            dart: &dart
+              - 'mobile/lib/**'
+              - 'mobile/test/**'
+              - 'mobile/assets/**'
+              - 'mobile/pubspec.yaml'
+              - 'mobile/pubspec.lock'
+              - 'mobile/analysis_options.yaml'
+              - '.github/workflows/ci.yml'
+            android:
+              - *dart
+              - 'mobile/android/**'
+            ios:
+              - *dart
+              - 'mobile/ios/**'
+            web:
+              - 'web/**'
+              - '.github/workflows/ci.yml'
+
+  mobile:
+    name: Mobile tests + Android build
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      # No key.properties here, so this falls back to the debug key: it only proves the app builds.
+      - run: flutter build apk --release --split-per-abi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apks-unsigned
+          path: mobile/build/app/outputs/flutter-apk/app-*-release.apk
+          retention-days: 7
+
+  ios:
+    name: iOS build (no codesign)
+    # macOS minutes are expensive, so this runs on main and on demand, not on every PR.
+    needs: changes
+    if: github.event_name != 'pull_request' && needs.changes.outputs.ios == 'true'
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+
+  web:
+    name: Website tests + build
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run lint
+      - run: npm run build

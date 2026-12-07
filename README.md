@@ -26,4 +26,11 @@ npm test; npm run build
 cd mobile; flutter pub get; flutter test; flutter run
 ```
 
-See [`mobile/README.md`](mobile/README.md) for release builds (signing, iOS) and how the APK reaches the download page.
+See [`mobile/README.md`](mobile/README.md) for local release builds.
+
+## CI/CD
+
+- `ci.yml` checks every pull request and push to `main`.
+- Push a `v1.2.3` tag to run `release.yml`: it builds signed Android and iOS apps, creates a GitHub Release and deploys the website to Cloudflare Pages.
+
+[`DEPLOYMENT.md`](DEPLOYMENT.md) lists the secrets and variables needed for Android, iOS and the website, and how to create each one.

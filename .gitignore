@@ -6,12 +6,10 @@
 # Stray build output at the repo root
 /build/
 
-# Built app packages. CI builds the APK and copies it into the site (see .github/workflows/build.yml)
+# Built app packages. They're published as GitHub Release assets, never committed (see DEPLOYMENT.md)
 *.apk
 *.aab
 *.ipa
-web/public/downloads/*
-!web/public/downloads/.gitkeep
 
 # Signing secrets (Android keystore, Apple certificates and profiles)
 key.properties

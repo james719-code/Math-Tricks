@@ -18,7 +18,7 @@ export function StoreButtons({ className, direct = false }: { className?: string
   return (
     <div className={cn('flex flex-wrap gap-4', className)}>
       {direct ? (
-        <a href={release.apkPath} download className={cn(base, 'bg-green on-fill')}>
+        <a href={release.apkUrl} className={cn(base, 'bg-green on-fill')}>
           {androidInner}
         </a>
       ) : (

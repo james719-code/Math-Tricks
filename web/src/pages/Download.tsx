@@ -39,7 +39,6 @@ function PlatformPill({ platform }: { platform: Platform }) {
 
 export default function Download() {
   const [platform] = useState<Platform>(detectPlatform)
-  const apkUrl = new URL(release.apkPath, window.location.origin).toString()
 
   useEffect(() => {
     document.title = 'Download Math Tricks for Android and iOS'
@@ -73,8 +72,7 @@ export default function Download() {
         <div className="mt-6 grid gap-6 md:grid-cols-[1fr_auto]">
           <div>
             <a
-              href={release.apkPath}
-              download="math-tricks.apk"
+              href={release.apkUrl}
               onClick={() => toast.success('Download started. Open the file when it finishes.')}
               className="press inline-flex h-16 items-center gap-3 rounded-xl border-brutal bg-ink px-7 text-xl font-bold text-paper shadow-brutal"
             >
@@ -98,20 +96,24 @@ export default function Download() {
             <p className="mt-3 text-sm">
               <span className="font-semibold">Other builds: </span>
               {release.otherApks.map((a, i) => (
-                <span key={a.path}>
+                <span key={a.url}>
                   {i > 0 && ' · '}
-                  <a href={a.path} download className="font-semibold underline underline-offset-2 hover:no-underline">
+                  <a href={a.url} className="font-semibold underline underline-offset-2 hover:no-underline">
                     {a.label}
                   </a>{' '}
                   <span className="font-mono">({a.sizeMb} MB)</span>
                 </span>
               ))}
+              {' · '}
+              <a href={release.releasesUrl} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-2 hover:no-underline">
+                All versions on GitHub
+              </a>
             </p>
           </div>
           {platform !== 'android' && (
             <div className="hidden text-center md:block">
               <div className="rounded-xl border-brutal bg-white p-3 shadow-brutal">
-                <QRCodeSVG value={apkUrl} size={148} bgColor="#ffffff" fgColor="#0b0b0b" level="M" title="QR code for the Android APK" />
+                <QRCodeSVG value={release.apkUrl} size={148} bgColor="#ffffff" fgColor="#0b0b0b" level="M" title="QR code for the Android APK" />
               </div>
               <p className="mt-2 text-sm font-bold">Scan with your phone</p>
             </div>
