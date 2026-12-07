@@ -1,0 +1,174 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ---------- Neo-brutalist tokens, shared with the Flutter app ---------- */
+:root {
+  --cream: #fff6e5;
+  --ink: #0b0b0b;
+  --paper: #f5f1e8;
+
+  --yellow: #ffd43b;
+  --pink: #ff5c8a;
+  --green: #3ddc97;
+  --blue: #6fb7ff;
+  --rose: #ff8fc7;
+  --violet: #b79cff;
+  --mint: #7be495;
+  --orange: #ffa94d;
+
+  --cat-mul: var(--yellow);
+  --cat-div: var(--blue);
+  --cat-sq: var(--rose);
+  --cat-pr: var(--violet);
+  --cat-pc: var(--mint);
+  --cat-as: var(--orange);
+
+  --background: var(--cream);
+  --foreground: var(--ink);
+  --card: #ffffff;
+  --card-foreground: var(--ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--ink);
+  --primary: var(--yellow);
+  --primary-foreground: var(--ink);
+  --secondary: var(--pink);
+  --secondary-foreground: var(--ink);
+  --muted: #f3e8d2;
+  --muted-foreground: #5a544c;
+  --accent: var(--blue);
+  --accent-foreground: var(--ink);
+  --destructive: var(--pink);
+  --border: var(--ink);
+  --input: var(--ink);
+  --ring: var(--ink);
+  --shadow: var(--ink);
+  --radius: 0.5rem;
+}
+
+.dark {
+  --background: #17161c;
+  --foreground: var(--paper);
+  --card: #24222b;
+  --card-foreground: var(--paper);
+  --popover: #24222b;
+  --popover-foreground: var(--paper);
+  --muted: #2d2a35;
+  --muted-foreground: #b4ada0;
+  /* A black outline vanishes on a dark page, so outlines and shadows turn paper. */
+  --border: var(--paper);
+  --input: var(--paper);
+  --ring: var(--yellow);
+  --shadow: var(--paper);
+}
+
+@theme inline {
+  --font-sans: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --color-ink: var(--ink);
+  --color-cream: var(--cream);
+  --color-paper: var(--paper);
+  --color-yellow: var(--yellow);
+  --color-pink: var(--pink);
+  --color-green: var(--green);
+  --color-blue: var(--blue);
+  --color-rose: var(--rose);
+  --color-violet: var(--violet);
+  --color-mint: var(--mint);
+  --color-orange: var(--orange);
+  --color-shadow: var(--shadow);
+
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+/* Hard, unblurred offset shadows and thick outlines. */
+@utility shadow-brutal-sm { box-shadow: 2px 2px 0 0 var(--shadow); }
+@utility shadow-brutal { box-shadow: 4px 4px 0 0 var(--shadow); }
+@utility shadow-brutal-md { box-shadow: 6px 6px 0 0 var(--shadow); }
+@utility shadow-brutal-lg { box-shadow: 10px 10px 0 0 var(--shadow); }
+@utility border-brutal { border: 3px solid var(--border); }
+/* A box that sinks into its shadow when pressed. */
+@utility press {
+  transition: transform 90ms ease-out, box-shadow 90ms ease-out;
+  &:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 0 var(--shadow); }
+  &:active { transform: translate(4px, 4px); box-shadow: 0 0 0 0 var(--shadow); }
+}
+/* Fills that always carry black text, in both themes. */
+@utility on-fill { color: var(--ink); }
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    overflow-x: hidden;
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--yellow);
+    color: var(--ink);
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+}
+
+/* Dotted graph-paper backdrop. */
+.bg-grid {
+  background-image: radial-gradient(color-mix(in oklab, var(--foreground) 18%, transparent) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+
+@keyframes marquee-left { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes marquee-right { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+.marquee-left { animation: marquee-left 60s linear infinite; }
+.marquee-right { animation: marquee-right 70s linear infinite; }
+.marquee:hover .marquee-left,
+.marquee:hover .marquee-right { animation-play-state: paused; }
+
+@keyframes drain { from { width: 100%; } to { width: 0%; } }
+@keyframes caret { 50% { opacity: 0; } }
+.caret { animation: caret 1s steps(1) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .marquee-left, .marquee-right, .caret { animation: none; }
+  .press:hover, .press:active { transform: none; }
+}

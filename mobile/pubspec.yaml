@@ -1,0 +1,59 @@
+name: math_tricks
+description: "Math Tricks: learn and practise mental math tricks. No ads, no account, works offline."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: ^2.5.5
+  flutter_animate: ^4.5.2
+  share_plus: ^13.3.1
+  flutter_native_splash: ^2.4.7
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/brand/
+    - assets/fonts/OFL-SpaceGrotesk.txt
+    - assets/fonts/OFL-JetBrainsMono.txt
+
+  fonts:
+    - family: SpaceGrotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk.ttf
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono.ttf
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/brand/icon.png
+  remove_alpha_ios: true
+  adaptive_icon_background: "#FFF6E5"
+  adaptive_icon_foreground: assets/brand/icon_fg.png
+  min_sdk_android: 21
+
+flutter_native_splash:
+  color: "#FFF6E5"
+  image: assets/brand/splash.png
+  color_dark: "#17161C"
+  image_dark: assets/brand/splash.png
+  android_12:
+    color: "#FFF6E5"
+    image: assets/brand/icon_fg.png
+    color_dark: "#17161C"
+    image_dark: assets/brand/icon_fg.png
+  web: false
